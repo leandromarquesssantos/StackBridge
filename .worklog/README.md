@@ -79,4 +79,12 @@ Record the decisions that shaped your solution, and why you made them.
 - **Options considered:** Rewrite unit tests from memory; export deterministic JSON snapshots from `go-final` (`tests/fixtures/parity.json`) and assert exact Python parity.
 - **Choice:** Exact snapshot parity suite (`tests/test_taxonomy_planner.py`) verifying 100 taxonomy nodes, 6 presets, 21 gap/path cases, and 3 multi-step completion sequences.
 - **Why:** Guarantees zero behavioral regression in the functional core during the language migration.
+- **Commits:** `6584c83`
+
+### D11. `httpx` circuit-breaker transport, Pydantic v2 validation, and Ask Coach
+- **When:** day 2 | **Area:** agent integration & resilience
+- **Context:** Needed idiomatic Python LLM resilience, strict output schema validation, and in-context **Ask Coach** Q&A.
+- **Options considered:** `google-genai` SDK; custom `httpx.BaseTransport` (retry/backoff, circuit breaker, fault injection) + Pydantic v2 models + `FallbackCoach`.
+- **Choice:** Custom `httpx.BaseTransport` + Pydantic v2 + `Coach.ask` with 500-char validation, injection-hardened prompt, and taxonomy fallback.
+- **Why:** Deterministic `MockTransport` testing, zero key leakage, and graceful degradation across all 100 `skills.json` nodes.
 - **Commits:** pending
