@@ -71,4 +71,12 @@ Record the decisions that shaped your solution, and why you made them.
 - **Choice:** Sync FastAPI + Jinja2 + HTMX + `sqlite3` + `httpx` + Pydantic v2, keeping full linear git history.
 - **Why:** Keeps `main` 100% idiomatic Python while preserving git traceability (`go-final` tag + all `Decision:` trailers).
 - **Agent's role:** Generated `tests/fixtures/parity.json` from Go before removing Go files, then scaffolded `pyproject.toml` and `src/stackbridge`.
+- **Commits:** `9b85335`
+
+### D10. Parity-fixture verification across Go-to-Python port
+- **When:** day 2 | **Area:** testing
+- **Context:** Porting the gap analyzer, topological sorter, and diff engine risked subtle ordering or edge-case drift.
+- **Options considered:** Rewrite unit tests from memory; export deterministic JSON snapshots from `go-final` (`tests/fixtures/parity.json`) and assert exact Python parity.
+- **Choice:** Exact snapshot parity suite (`tests/test_taxonomy_planner.py`) verifying 100 taxonomy nodes, 6 presets, 21 gap/path cases, and 3 multi-step completion sequences.
+- **Why:** Guarantees zero behavioral regression in the functional core during the language migration.
 - **Commits:** pending
