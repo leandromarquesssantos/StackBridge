@@ -51,5 +51,19 @@ Record the decisions that shaped your solution, and why you made them.
 - **Choice:** Level-aware ancestor gap analysis (`Missing`, `LevelUp`, `Mastered`) paired with a progress-preserving topological planner and `PathDiff` audit summary.
 - **Why:** Ensures parents precede dependent frameworks (e.g. `SQL` before `PostgreSQL`), distinguishes level-ups from brand-new skills, and explains mid-journey path shifts without losing completed work.
 - **Agent's role:** Keymaker implemented `internal/domain`, `internal/taxonomy` (including zero-overlap SVG layout), and `internal/planner` with table-driven unit tests against `skills.json`.
-- **Commits:** pending
+- **Commits:** `6fa16f0`
 - **Looking back:** Keeping `planner` a pure functional core with zero I/O made edge-case testing fast and deterministic.
+
+---
+
+### D4. Embedded pure-Go SQLite store with persisted path snapshots for replan diffing
+
+- **When:** day 1
+- **Area:** persistence
+- **Context:** Needed durable storage for profiles, owned skills, manual gap overrides, step progress, and path-change history without requiring Docker, Postgres, or CGO on evaluator machines.
+- **Options considered:** In-memory map lost on restart; flat JSON file prone to concurrent write races; embedded pure-Go SQLite (`modernc.org/sqlite`) with WAL mode, relational tables, and `path_events` snapshots.
+- **Choice:** Transactional SQLite repository (`internal/store`) using `modernc.org/sqlite` (`CGO_ENABLED=0`) seeded automatically with three realistic cross-stack personas.
+- **Why:** Single-file local durability, atomic transactions across profile/override/step updates, and instant demo onboarding via seeded personas. Trade-off: serialized writer (`MaxOpenConns(1)`), ideal for local single-node usage.
+- **Agent's role:** Keymaker implemented `sqlite.go`, `seed.go`, and table-driven tests across `:memory:` and temp-file databases, verifying taxonomy integrity and Windows file-handle cleanup.
+- **Commits:** pending
+- **Looking back:** Storing `path_events` directly alongside `path_steps` made mid-journey replan history survive restarts cleanly.
