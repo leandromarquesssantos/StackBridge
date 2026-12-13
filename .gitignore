@@ -1,0 +1,29 @@
+# Secrets & local env (NEVER commit secrets)
+.env
+.env.*
+*.pem
+*.key
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Go build outputs & coverage
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.html
+/bin/
+/dist/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,122 @@
+{
+  "feature": "stackbridge-core-and-extensions",
+  "spec": "docs/specs/2026-12-12-stackbridge/design.md",
+  "goal": "Deliver StackBridge in idiomatic Go with all 5 core capabilities, SVG skill graph, Stack-Bridge analogies, micro-verification quizzes, and resilient Gemini fallback.",
+  "preserved_behavior": [
+    "skills.json and STACK_TIERS.md remain unmodified from starter repository",
+    "Zero secrets or personal identifiers committed to repository or logs",
+    ".worklog/README.md updated in step with Decision: D<n> commit trailers"
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "Domain model, taxonomy graph, SVG layout, and topological path planner",
+      "tasks": [
+        {
+          "id": "T1",
+          "name": "Implement domain types, skills.json taxonomy + SVG layout, and gap/path/diff planner",
+          "depends_on": [],
+          "files": {
+            "create": [
+              "internal/domain/models.go",
+              "internal/taxonomy/taxonomy.go",
+              "internal/taxonomy/presets.go",
+              "internal/taxonomy/svg.go",
+              "internal/taxonomy/taxonomy_test.go",
+              "internal/planner/planner.go",
+              "internal/planner/planner_test.go"
+            ]
+          },
+          "validation": {
+            "commands": ["go vet ./...", "go test ./internal/..."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Pure-Go SQLite persistence and seeded demo personas",
+      "tasks": [
+        {
+          "id": "T2",
+          "name": "Implement SQLite store with schema migrations, profile/path persistence, and seed personas",
+          "depends_on": ["T1"],
+          "files": {
+            "create": [
+              "internal/store/sqlite.go",
+              "internal/store/seed.go",
+              "internal/store/sqlite_test.go"
+            ]
+          },
+          "validation": {
+            "commands": ["go vet ./...", "go test ./internal/store/..."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Resilient stdlib Gemini client, circuit breaker, fault injector, and fallback coach",
+      "tasks": [
+        {
+          "id": "T3",
+          "name": "Implement ResilientTransport, GeminiClient, and FallbackCoach with httptest suite",
+          "depends_on": ["T1"],
+          "files": {
+            "create": [
+              "internal/llm/transport.go",
+              "internal/llm/gemini.go",
+              "internal/llm/fallback.go",
+              "internal/llm/llm_test.go"
+            ]
+          },
+          "validation": {
+            "commands": ["go vet ./...", "go test ./internal/llm/..."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "HTMX web UI, SVG graph view, quiz & fault-injection flows, and server entrypoint",
+      "tasks": [
+        {
+          "id": "T4",
+          "name": "Implement net/http handlers, embedded HTML/HTMX templates, and cmd/stackbridge",
+          "depends_on": ["T1", "T2", "T3"],
+          "files": {
+            "create": [
+              "internal/web/server.go",
+              "internal/web/handlers.go",
+              "internal/web/templates/layout.html",
+              "internal/web/templates/dashboard.html",
+              "internal/web/server_test.go",
+              "cmd/stackbridge/main.go"
+            ]
+          },
+          "validation": {
+            "commands": ["go vet ./...", "go test ./..."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Atelier code-review, documentation, and worklog hash verification",
+      "tasks": [
+        {
+          "id": "T5",
+          "name": "Run multi-angle review, write README.md with 3-minute demo guide, and verify worklog links",
+          "depends_on": ["T4"],
+          "files": {
+            "create": ["README.md"],
+            "modify": [".worklog/README.md"]
+          },
+          "validation": {
+            "commands": ["go vet ./...", "go test ./..."]
+          }
+        }
+      ]
+    }
+  ]
+}
