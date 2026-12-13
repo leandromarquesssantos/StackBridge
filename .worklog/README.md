@@ -6,113 +6,69 @@ Record the decisions that shaped your solution, and why you made them.
 
 | | |
 |---|---|
-| Stack you built in | Go (stdlib `net/http`, `html/template`, pure-Go SQLite `modernc.org/sqlite`) |
-| Interface (API, CLI, UI, other) | Server-rendered Web UI (HTMX + SVG graph) + JSON health/telemetry endpoints |
-| Coding agent(s) and model(s) | Antigravity CLI (Gemini 4 Carbon) with repo-local Atelier harness (`sentinel`, `oracle`, `architect`, `keymaker`) |
+| Stack you built in | Python 3.12 (FastAPI, Jinja2, HTMX, stdlib `sqlite3`, `httpx`, Pydantic v2) |
+| Interface (API, CLI, UI, other) | Guided Onboarding Wizard (`/`) + Focused `/learn` Loop + `/manager` Workbench + JSON health/profile endpoints |
+| Coding agent(s) and model(s) | Antigravity CLI with repo-local Atelier harness (`sentinel`, `oracle`, `architect`, `keymaker`) |
 | LLM used in the agent feature | Google Gemini API (`gemini-2.5-flash`) with deterministic offline fallback |
-| Extensions built, if any | Interactive SVG Skill Graph, Cross-Stack "Stack Bridge" Analogies, AI Micro-Verification Quizzes, Live LLM Fault-Injection Bar |
+| Extensions built, if any | Interactive SVG Skill Graph, Cross-Stack "Stack Bridge" Analogies, AI Micro-Verification Quizzes, In-Context Ask Coach, Live LLM Fault-Injection Bar |
 
 ## Decisions
 
 ### D1. Adopt repo-local Atelier spec-driven harness and specialist subagents
-
-- **When:** day 1
-- **Area:** agent setup
-- **Context:** Building a multi-layer system in an unfamiliar stack under time pressure risks ad-hoc agent edits, context bloat, and unverified edge cases.
-- **Options considered:** Unstructured single-thread prompting; global machine-only harness config; repo-local Atelier (`martinffx/atelier`) spec workflow with `CONTEXT.md`, `plan.json`, and read/write-separated subagents.
-- **Choice:** Repo-local Atelier skills/agents in `.agents/`, `AGENTS.md`, `CONTEXT.md`, and `docs/specs/` driving `keymaker` TDD implementation and `architect`/`oracle` reviews.
-- **Why:** Keeps main context lean, enforces domain invariants before coding, and exposes the complete agent configuration in Git for review without modifying global machine settings.
-- **Agent's role:** Researched Atelier's Antigravity integration, structured `CONTEXT.md` and `plan.json`, and configured role-restricted subagents.
+- **When:** day 1 | **Area:** agent setup
+- **Choice:** Repo-local Atelier skills/agents in `.agents/`, `AGENTS.md`, `CONTEXT.md`, and `docs/specs/` driving `keymaker` TDD and `architect`/`oracle` reviews.
+- **Why:** Keeps main context lean, enforces domain invariants before coding, and exposes the complete agent configuration in Git for review.
 - **Commits:** `b53dc45`
-- **Looking back:** Upfront spec setup added one bootstrap commit but prevented domain drift across packages.
 
----
-
-### D2. Pure-Go stdlib HTTP + HTMX + CGO-free SQLite architecture
-
-- **When:** day 1
-- **Area:** architecture
-- **Context:** Needed an interactive UI easy to showcase in a 3-minute demo while keeping the repository authentically and idiomatically Go across Windows, macOS, and Linux.
-- **Options considered:** Go JSON API + separate React/TypeScript SPA; CGO SQLite (`mattn/go-sqlite3`) + web framework; Go 1.22+ `net/http` + `html/template` + HTMX + pure-Go `modernc.org/sqlite`.
-- **Choice:** Pure Go `net/http` + embedded `html/template` + HTMX + `modernc.org/sqlite` (`CGO_ENABLED=0` compatible).
-- **Why:** Eliminates Node/npm and C-compiler toolchains so `go run ./cmd/stackbridge` works out of the box anywhere, and keeps 95%+ of code in idiomatic Go. Trade-off: HTML partial design requires clean server endpoints.
-- **Agent's role:** Checked local Go 1.27 environment (no `gcc` installed), recommended CGO-free SQLite and stdlib ServeMux, and laid out functional-core vs imperative-shell boundaries.
+### D2. Server-rendered HTML + HTMX + embedded SQLite (Go phase)
+- **When:** day 1 | **Area:** architecture
+- **Choice:** Built initial prototype with server-rendered templates + HTMX + local SQLite (later ported to Python in D9).
+- **Why:** Eliminates separate JS build pipelines and keeps UI state consistent across replans.
 - **Commits:** `b53dc45`
-- **Looking back:** Avoiding CGO and a separate JS build step kept tests fast and deployment single-binary simple.
-
----
 
 ### D3. Level-aware ancestor gap resolution and progress-preserving topological diffing
-
-- **When:** day 1
-- **Area:** data & domain logic
-- **Context:** `skills.json` only encodes `id`, `name`, and `parent_id`. A flat set difference misses foundational parent skills, partial proficiency gaps, and loses context when goals change mid-path.
-- **Options considered:** Binary known/unknown skill diff regenerated from scratch; level-aware (`Beginner`/`Intermediate`/`Advanced`) recursive `parent_id` resolution + Kahn topological sort preserving completed steps and emitting a `PathDiff`.
-- **Choice:** Level-aware ancestor gap analysis (`Missing`, `LevelUp`, `Mastered`) paired with a progress-preserving topological planner and `PathDiff` audit summary.
-- **Why:** Ensures parents precede dependent frameworks (e.g. `SQL` before `PostgreSQL`), distinguishes level-ups from brand-new skills, and explains mid-journey path shifts without losing completed work.
-- **Agent's role:** Keymaker implemented `internal/domain`, `internal/taxonomy` (including zero-overlap SVG layout), and `internal/planner` with table-driven unit tests against `skills.json`.
+- **When:** day 1 | **Area:** data & domain logic
+- **Choice:** `Missing` / `LevelUp` / `Mastered` gap classification with recursive `parent_id` resolution, Kahn topological sort, completed-step preservation, and `PathDiff` audit summaries.
+- **Why:** Ensures foundational parents precede dependent frameworks and explains mid-journey path shifts without losing completed work.
 - **Commits:** `6fa16f0`
-- **Looking back:** Keeping `planner` a pure functional core with zero I/O made edge-case testing fast and deterministic.
 
----
-
-### D4. Embedded pure-Go SQLite store with persisted path snapshots for replan diffing
-
-- **When:** day 1
-- **Area:** persistence
-- **Context:** Needed durable storage for profiles, owned skills, manual gap overrides, step progress, and path-change history without requiring Docker, Postgres, or CGO on evaluator machines.
-- **Options considered:** In-memory map lost on restart; flat JSON file prone to concurrent write races; embedded pure-Go SQLite (`modernc.org/sqlite`) with WAL mode, relational tables, and `path_events` snapshots.
-- **Choice:** Transactional SQLite repository (`internal/store`) using `modernc.org/sqlite` (`CGO_ENABLED=0`) seeded automatically with three realistic cross-stack personas.
-- **Why:** Single-file local durability, atomic transactions across profile/override/step updates, and instant demo onboarding via seeded personas. Trade-off: serialized writer (`MaxOpenConns(1)`), ideal for local single-node usage.
-- **Agent's role:** Keymaker implemented `sqlite.go`, `seed.go`, and table-driven tests across `:memory:` and temp-file databases, verifying taxonomy integrity and Windows file-handle cleanup.
+### D4. Embedded SQLite store with persisted path snapshots for replan diffing
+- **When:** day 1 | **Area:** persistence
+- **Choice:** Transactional SQLite repository (`profiles`, `profile_skills`, `goal_overrides`, `path_steps`, `path_events`) seeded with 3 realistic cross-stack personas.
+- **Why:** Zero-setup local durability and atomic updates across profile, step progress, and diff history.
 - **Commits:** `52035e2`
-- **Looking back:** Storing `path_events` directly alongside `path_steps` made mid-journey replan history survive restarts cleanly.
 
----
-
-### D5. Custom stdlib `net/http` Gemini client over vendor GenAI SDK
-
-- **When:** day 1
-- **Area:** agent integration
-- **Context:** Needed structured JSON calls to `gemini-2.5-flash` while keeping Go idiomaticity transparent and avoiding transitive dependency bloat.
-- **Options considered:** Official `google.golang.org/genai` SDK (~30 transitive packages); lean typed client over Go stdlib `net/http` with header-only auth (`x-goog-api-key`) and `responseMimeType: "application/json"`.
-- **Choice:** Custom stdlib `net/http` client in `internal/llm/gemini.go` validating every returned skill ID against `skills.json`.
-- **Why:** Keeps `go.mod` minimal, prevents API keys from leaking into `*url.Error` strings, and makes HTTP failure testing deterministic via `httptest.NewServer`. Trade-off: manual request/response structs.
-- **Agent's role:** Keymaker built `GeminiClient` with taxonomy-bound schema validation and secret-redaction checks.
+### D5. Custom HTTP Gemini client over vendor GenAI SDK
+- **When:** day 1 | **Area:** agent integration
+- **Choice:** Lean typed client sending `x-goog-api-key` header only, validating all returned skill IDs against `skills.json`.
+- **Why:** Prevents API keys from leaking into URL errors and makes HTTP failure testing deterministic.
 - **Commits:** `725d562`
-- **Looking back:** Stdlib `net/http` gave direct control over per-attempt context timeouts and transport hooks.
 
----
-
-### D6. Circuit-breaker `RoundTripper`, deterministic fallback coach, and live fault injection
-
-- **When:** day 1
-- **Area:** resilience
-- **Context:** LLM calls fail in production (`429`, `503`, timeouts, malformed JSON, missing keys), and evaluators explicitly test how the agent feature behaves when calls fail.
-- **Options considered:** Surface an error toast blocking coaching actions; wrap `GeminiClient` in a retry + circuit-breaker `http.RoundTripper` and `FallbackCoach` decorator with UI-controllable fault injection.
-- **Choice:** `ResilientTransport` (exponential backoff retry + `closed/open/half_open` circuit breaker + `503`/`429`/timeout/corrupt-JSON injector) paired with `FallbackCoach`.
-- **Why:** Guarantees uninterrupted UX during outages while surfacing honest degraded-mode telemetry (`AgentStatus`) on screen.
-- **Agent's role:** Keymaker implemented `transport.go`, `fallback.go`, and table-driven `httptest` tests across all fault modes and all 100 `skills.json` nodes.
+### D6. Circuit-breaker transport, deterministic fallback coach, and live fault injection
+- **When:** day 1 | **Area:** resilience
+- **Choice:** Retry/backoff + `closed/open/half_open` circuit breaker + `503`/`429`/timeout/corrupt-JSON fault injector paired with `FallbackCoach`.
+- **Why:** Guarantees uninterrupted UX during outages while surfacing honest degraded-mode telemetry (`AgentStatus`).
 - **Commits:** `725d562`
-- **Looking back:** Running fault injection through `ResilientTransport` even without an API key makes failure demos reproducible anywhere.
 
----
+### D7. Unified HTMX swap and server-rendered inline SVG skill graph
+- **When:** day 1 | **Area:** interface
+- **Choice:** Server-rendered HTMX partials and pure-backend Bezier `<svg>` layout with non-JS redirect fallback.
+- **Why:** Eliminates DOM state drift across panels with zero frontend build tooling.
+- **Commits:** `70123b0`, `a825ad3`
 
-### D7. Unified HTMX `#workspace` swap and server-rendered inline SVG skill graph
+### D8. Wizard-first onboarding UX, `/learn` loop, Ask Coach, and `/manager` workbench
+- **When:** day 2 | **Area:** product & interface
+- **Context:** Full workbench overwhelmed new users; learners benefit from step-by-step onboarding and in-context Q&A.
+- **Options considered:** Single dense dashboard; chat-only UI; 5-step guided wizard (`/start/1..5`) -> single-focus `/learn` loop with **Ask Coach** -> `/manager` full workbench.
+- **Choice:** Wizard-first flow at `/` (cookie `sb_profile` for resume), focused `/learn` + `POST /learn/ask` with injection guard and taxonomy fallback, keeping full dashboard at `/manager`.
+- **Why:** Makes the 5 core capabilities effortless to follow while preserving power-user and fault-injection controls in `/manager`.
+- **Commits:** pending
 
-- **When:** day 1
-- **Area:** interface
-- **Context:** Completing steps, editing profile skills, changing overrides, or tripping LLM faults mutates multiple UI regions at once (SVG graph, gap counts, path diff banner, step cards, telemetry bar).
-- **Options considered:** Client-side JS SPA state store + D3/Cytoscape graph bundle; fine-grained out-of-band HTMX swaps risking stale widgets; unified server-rendered `#workspace` HTMX swap with pure-Go `<svg>` layout and `303 See Other` progressive-enhancement fallback.
-- **Choice:** Unified `#workspace` HTMX partial swap + dedicated inline `#quiz-slot-{id}` partials + pure-Go Bezier `<svg>` rendering.
-- **Why:** Eliminates DOM state drift across panels while keeping zero frontend build tooling and fast sub-10ms Go template renders.
-- **Agent's role:** Keymaker implemented `internal/web`, embedded HTML templates, `cmd/stackbridge`, and end-to-end `httptest` integration tests.
-- **Commits:** `70123b0`
-- **Looking back:** Unified server rendering kept every panel consistent across replans and fault-injection transitions.
-
----
-
-## Anything else
-
-- The final two review subagents (`architect`, `oracle`) hit a provider quota limit, so the closing review was done directly: `go vet`, `go test ./...`, a secret/personal-data scan and a live smoke test with an injected 503 (fallback served, error shown in the telemetry bar).
-- Not tested against the live Gemini API (no key was used during development); the live path is covered by `httptest` servers only.
+### D9. Port StackBridge to idiomatic Python (FastAPI + Jinja2 + `sqlite3` + `httpx`)
+- **When:** day 2 | **Area:** architecture
+- **Context:** Target submission stack is Python (`go-final` tag preserves the Go implementation in git history without rewriting commits).
+- **Options considered:** Rewrite git history; keep both Go and Python in `main`; remove Go files in a new commit and rebuild cleanly in Python 3.12 with sync FastAPI, Jinja2, stdlib `sqlite3`, and `httpx`.
+- **Choice:** Sync FastAPI + Jinja2 + HTMX + `sqlite3` + `httpx` + Pydantic v2, keeping full linear git history.
+- **Why:** Keeps `main` 100% idiomatic Python while preserving git traceability (`go-final` tag + all `Decision:` trailers).
+- **Agent's role:** Generated `tests/fixtures/parity.json` from Go before removing Go files, then scaffolded `pyproject.toml` and `src/stackbridge`.
+- **Commits:** pending

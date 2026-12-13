@@ -2,13 +2,13 @@
 
 ## Mission & Constraints
 
-StackBridge builds adaptive, cross-stack learning paths over `skills.json` for developers moving into an unfamiliar stack.
+StackBridge builds adaptive, cross-stack learning paths over `skills.json` for developers moving into an unfamiliar stack, featuring a guided onboarding wizard, focused `/learn` loop with **Ask Coach**, and a full `/manager` workbench.
 
-1. **Pure Idiomatic Go:** Go 1.22+ standard library (`net/http` method+path routing, `html/template`, `embed`, `log/slog`, `context`) + pure-Go SQLite (`modernc.org/sqlite`). Zero `CGO`, zero Node/npm build pipeline.
+1. **Idiomatic Python 3.12+:** Sync FastAPI + Jinja2 (autoescape enabled) + HTMX, stdlib `sqlite3`, `httpx`, `pydantic` v2 at external boundaries, `dataclasses` + `StrEnum`/`IntEnum` in the domain core.
 2. **Functional Core, Imperative Shell:**
-   - Pure domain & graph algorithms live in `internal/domain`, `internal/taxonomy`, and `internal/planner` (no SQL, no HTTP, no LLM I/O).
-   - I/O adapters live in `internal/store`, `internal/llm`, and `internal/web`.
-3. **Zero Secrets Anywhere:** Read `GEMINI_API_KEY` solely from environment variables in `cmd/stackbridge/main.go`. Never hardcode, persist, or log keys/headers. The service must boot and work cleanly even when `GEMINI_API_KEY` is unset.
+   - Pure domain & graph algorithms live in `src/stackbridge/domain.py`, `taxonomy/`, and `planner.py` (zero SQL, HTTP, or LLM I/O).
+   - I/O adapters live in `store.py`, `llm/`, and `web/`.
+3. **Zero Secrets Anywhere:** Read `GEMINI_API_KEY` solely from environment variables at runtime. Never hardcode, persist, or log keys/headers. The app must boot and work cleanly even when `GEMINI_API_KEY` is unset.
 4. **Resilient Agent UX:** Every Gemini call passes through `ResilientTransport` (per-attempt timeout, exponential backoff retry, circuit breaker, fault injection) and `FallbackCoach` so LLM outages never break user workflows.
 5. **Worklog & Git Traceability:**
    - Log architectural decisions (`D1`, `D2`, …) in `.worklog/README.md` in the same or earlier commit as the code implementing them.
@@ -19,8 +19,8 @@ StackBridge builds adaptive, cross-stack learning paths over `skills.json` for d
 ## Verification Gates
 
 Before marking any task complete:
-- `go vet ./...`
-- `go test ./...`
+- `.venv\Scripts\python.exe -m ruff check src tests`
+- `.venv\Scripts\python.exe -m pytest`
 
 ## Agent skills
 

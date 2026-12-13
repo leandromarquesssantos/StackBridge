@@ -11,15 +11,18 @@
 *.sqlite
 *.sqlite3
 
-# Go build outputs & coverage
-*.exe
-*.dll
-*.so
-*.dylib
-*.test
-*.out
-coverage.html
-/bin/
+# Python virtualenvs, caches & build artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+/build/
 /dist/
 
 # OS / Editor
