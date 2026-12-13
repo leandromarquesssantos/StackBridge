@@ -62,7 +62,7 @@ Record the decisions that shaped your solution, and why you made them.
 - **Options considered:** Single dense dashboard; chat-only UI; 5-step guided wizard (`/start/1..5`) -> single-focus `/learn` loop with **Ask Coach** -> `/manager` full workbench.
 - **Choice:** Wizard-first flow at `/` (cookie `sb_profile` for resume), focused `/learn` + `POST /learn/ask` with injection guard and taxonomy fallback, keeping full dashboard at `/manager`.
 - **Why:** Makes the 5 core capabilities effortless to follow while preserving power-user and fault-injection controls in `/manager`.
-- **Commits:** pending
+- **Commits:** `c9a399e`
 
 ### D9. Port StackBridge to idiomatic Python (FastAPI + Jinja2 + `sqlite3` + `httpx`)
 - **When:** day 2 | **Area:** architecture
@@ -95,4 +95,4 @@ Record the decisions that shaped your solution, and why you made them.
 - **Options considered:** Async FastAPI + `aiosqlite`; sync FastAPI endpoints (`def`) with Jinja2 (`autoescape=True`) and HTMX partials.
 - **Choice:** Sync FastAPI + Jinja2 + HTMX (`routes_wizard`, `routes_learn`, `routes_manager`, `routes_api`) with step-skipping guards and `303` non-JS fallback.
 - **Why:** Matches single-connection SQLite locking safely, keeps XSS autoescaping enabled, and reuses one domain/planner core across both views.
-- **Commits:** pending
+- **Commits:** `c9a399e`
