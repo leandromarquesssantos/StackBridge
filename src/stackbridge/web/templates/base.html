@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}StackBridge — Adaptive Cross-Stack Learning{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-flex; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  {% block body %}{% endblock %}
+
+  <footer class="mt-auto border-t border-slate-800/80 bg-slate-950/90 py-4 text-xs text-slate-400">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-indigo-600 text-[10px] font-bold text-white">SB</span>
+        <span>StackBridge — Cross-stack skill taxonomy &amp; adaptive learning paths</span>
+      </div>
+      <nav class="flex flex-wrap items-center gap-4">
+        <a href="/learn" class="text-slate-300 transition hover:text-white">Learn loop</a>
+        <a href="/start/1" class="text-slate-300 transition hover:text-white">Onboarding Wizard</a>
+        <a href="/start/1?new=1" class="text-slate-300 transition hover:text-white">+ New Learner</a>
+        <a href="/manager" class="font-semibold text-indigo-300 transition hover:text-indigo-200">Manager view</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

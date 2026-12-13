@@ -1,0 +1,287 @@
+<div id="workspace" class="flex-1 flex flex-col">
+  <!-- 1. Sticky Top Live Agent Telemetry & Fault-Injection Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur">
+    <div class="mx-auto max-w-7xl px-4 py-2.5 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a href="/" class="flex items-center gap-2 text-sm font-bold tracking-tight text-white">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-xs font-extrabold text-white shadow">SB</span>
+            <span>StackBridge Manager</span>
+          </a>
+
+          {% if agent.configured %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-200">
+              <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span>
+              Gemini 2.5 Flash
+            </span>
+          {% else %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+              Offline Coach (No API Key)
+            </span>
+          {% endif %}
+
+          {% if agent.circuit == 'open' %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-300">
+              Circuit: {{ circuit_label(agent.circuit) }}
+            </span>
+          {% elif agent.circuit == 'half_open' %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+              Circuit: {{ circuit_label(agent.circuit) }}
+            </span>
+          {% else %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+              Circuit: {{ circuit_label(agent.circuit) }}
+            </span>
+          {% endif %}
+
+          <span class="text-[11px] text-slate-400">
+            Source: <strong class="text-slate-200">{{ agent.last_source }}</strong>
+            · Failures: <strong class="{% if agent.consecutive_failures > 0 %}text-rose-300{% else %}text-slate-200{% endif %}">{{ agent.consecutive_failures }}</strong>
+            {% if agent.last_latency_ms > 0 %}· {{ agent.last_latency_ms }}ms{% endif %}
+          </span>
+
+          {% if agent.last_error %}
+            <span class="max-w-xs truncate rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200" title="{{ agent.last_error }}">
+              ⚠ {{ agent.last_error }}
+            </span>
+          {% endif %}
+        </div>
+
+        <!-- Fault-Injection & Circuit Reset Controls -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="mr-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">Fault Sim:</span>
+          {% for mode_val, mode_label in [('none', 'None'), ('http_503', '503 Outage'), ('http_429', '429 Limit'), ('timeout', 'Timeout'), ('corrupt_json', 'Corrupt JSON')] %}
+          <form method="POST" action="/agent/fault" hx-post="/agent/fault" hx-target="#workspace" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="profile_id" value="{{ profile.id }}">
+            <input type="hidden" name="mode" value="{{ mode_val }}">
+            <button type="submit"
+                    class="rounded-md border px-2 py-1 text-[11px] font-medium transition {% if agent.fault == mode_val %}border-indigo-500/60 bg-indigo-500/20 text-indigo-200{% else %}border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700 hover:text-slate-200{% endif %}">
+              {{ mode_label }}
+            </button>
+          </form>
+          {% endfor %}
+
+          <form method="POST" action="/agent/reset" hx-post="/agent/reset" hx-target="#workspace" hx-swap="outerHTML" class="inline ml-1">
+            <input type="hidden" name="profile_id" value="{{ profile.id }}">
+            <button type="submit"
+                    class="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-500/20">
+              ↺ Probe / Reset Circuit
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 space-y-6">
+    <!-- 2. Persona Switcher, + New Learner, Reset Demo -->
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Learner:</span>
+        {% for p in profiles %}
+        <a href="/profiles/{{ p.id }}"
+           hx-get="/profiles/{{ p.id }}"
+           hx-target="#workspace"
+           hx-swap="outerHTML"
+           class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition {% if p.id == profile.id %}border-indigo-500 bg-indigo-600/20 text-white{% else %}border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700{% endif %}">
+          {{ p.name }}
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="POST" action="/profiles" hx-post="/profiles" hx-target="#workspace" hx-swap="outerHTML" class="flex items-center gap-1.5">
+          <input type="text" name="name" required placeholder="New learner name"
+                 class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
+          <input type="text" name="home_stack" placeholder="Home stack"
+                 class="w-28 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
+          <button type="submit" class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25">
+            + New Learner
+          </button>
+        </form>
+
+        <form method="POST" action="/profiles/reset" hx-post="/profiles/reset" hx-target="#workspace" hx-swap="outerHTML" class="inline">
+          <button type="submit" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-500/50 hover:text-amber-200">
+            Reset Demo
+          </button>
+        </form>
+      </div>
+    </section>
+
+    {% if flash_message %}
+    <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200">
+      {{ flash_message }}
+    </div>
+    {% endif %}
+
+    <!-- 3. PathDiff Banner & History -->
+    {% if last_diff %}
+    <section class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-4 text-xs">
+      <div class="font-semibold text-cyan-200">Latest PathDiff: {{ last_diff.summary }}</div>
+      {% if history | length > 1 %}
+      <details class="mt-2 text-slate-300">
+        <summary class="cursor-pointer text-[11px] font-semibold text-cyan-300">Diff History ({{ history | length }})</summary>
+        <ul class="mt-1.5 space-y-1 pl-4 list-disc">
+          {% for d in history %}
+          <li>{{ d.reason }} — {{ d.summary }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- 4. Owned Skills CRUD & Goal Builder -->
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Owned Skills ({{ owned_skills | length }})</h2>
+          <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+            {% for us in owned_skills %}
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-1.5 text-xs">
+              <span><strong class="text-white">{{ us.skill_name }}</strong> · {{ us.level.label }}</span>
+              <form method="POST" action="/profiles/{{ profile.id }}/skills/{{ us.skill_id }}/delete"
+                    hx-post="/profiles/{{ profile.id }}/skills/{{ us.skill_id }}/delete"
+                    hx-target="#workspace" hx-swap="outerHTML">
+                <button type="submit" class="text-[11px] text-rose-400 hover:text-rose-300">Remove</button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+
+          <form method="POST" action="/profiles/{{ profile.id }}/skills"
+                hx-post="/profiles/{{ profile.id }}/skills"
+                hx-target="#workspace" hx-swap="outerHTML"
+                class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+            <select name="skill_id" class="flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white">
+              {% for sk in all_skills %}
+              <option value="{{ sk.id }}">{{ sk.name }}</option>
+              {% endfor %}
+            </select>
+            <select name="level" class="rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white">
+              <option value="1">Beginner</option>
+              <option value="2" selected>Intermediate</option>
+              <option value="3">Advanced</option>
+            </select>
+            <button type="submit" class="rounded bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Save</button>
+          </form>
+        </section>
+
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Target Goal Builder</h2>
+          <p class="text-xs text-slate-300">Active: <strong class="text-white">{{ profile.goal.title or 'None' }}</strong></p>
+          <form method="POST" action="/profiles/{{ profile.id }}/goal"
+                hx-post="/profiles/{{ profile.id }}/goal"
+                hx-target="#workspace" hx-swap="outerHTML" class="space-y-2">
+            <select name="preset_id" class="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white">
+              <option value="">Select a preset…</option>
+              {% for preset in presets %}
+              <option value="{{ preset.id }}" {% if profile.goal.preset_id == preset.id %}selected{% endif %}>{{ preset.title }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="goal_text" placeholder="Or enter custom free-text goal…"
+                   class="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
+            <button type="submit" class="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500">
+              Apply Goal &amp; Rebuild Path
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- 5. Inline SVG Graph, Gap Analysis & Ordered Steps -->
+      <div class="lg:col-span-2 space-y-6">
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Prerequisite Skill Graph</h2>
+            <span class="text-[11px] text-slate-400">
+              Missing: {{ report.missing_count }} · Level-Up: {{ report.level_up_count }} · Mastered: {{ report.mastered_count }}
+            </span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-2">
+            <svg viewBox="0 0 {{ svg.width }} {{ svg.height }}" width="{{ svg.width }}" height="{{ svg.height }}" class="mx-auto">
+              {% for e in svg.edges %}
+              <path d="{{ e.path_d }}" fill="none" stroke="#475569" stroke-width="1.5" />
+              {% endfor %}
+              {% for n in svg.nodes %}
+              <g transform="translate({{ n.x }}, {{ n.y }})">
+                <rect width="{{ n.width }}" height="{{ n.height }}" rx="8"
+                      fill="{% if n.status_class == 'mastered' %}#064e3b{% elif n.status_class == 'up_next' %}#312e81{% elif n.status_class == 'level_up' %}#78350f{% else %}#4c0519{% endif %}"
+                      stroke="{% if n.status_class == 'mastered' %}#10b981{% elif n.status_class == 'up_next' %}#818cf8{% elif n.status_class == 'level_up' %}#f59e0b{% else %}#f43f5e{% endif %}"
+                      stroke-width="1.5" />
+                <text x="{{ n.width // 2 }}" y="22" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">{{ n.name }}</text>
+                <text x="{{ n.width // 2 }}" y="40" text-anchor="middle" fill="#cbd5e1" font-size="10">{{ n.level_badge }}</text>
+              </g>
+              {% endfor %}
+            </svg>
+          </div>
+        </section>
+
+        <!-- Ordered Steps -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">
+              Ordered Path Steps ({{ completed_count }} / {{ total_count }} · {{ progress_pct }}%)
+            </h2>
+          </div>
+
+          <div class="space-y-3">
+            {% for step in steps %}
+            <div class="rounded-xl border p-4 {% if step.status == 'up_next' %}border-indigo-500/60 bg-indigo-500/10{% elif step.status == 'completed' %}border-emerald-500/30 bg-emerald-500/5{% else %}border-slate-800 bg-slate-950/70{% endif %}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-indigo-300">#{{ step.order_index }}</span>
+                  <span class="ml-1 text-sm font-bold text-white">{{ step.skill_name }}</span>
+                  <span class="ml-2 text-xs text-slate-400">{{ step.from_level.label }} → {{ step.target_level.label }} · ~{{ step.estimated_hours }}h</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <form method="POST" action="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/bridge"
+                        hx-post="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/bridge"
+                        hx-target="#workspace" hx-swap="outerHTML" class="inline">
+                    <button type="submit" class="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-200 hover:border-indigo-500">
+                      Bridge
+                    </button>
+                  </form>
+
+                  <button type="button"
+                          hx-get="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/quiz"
+                          hx-target="#quiz-slot-{{ step.skill_id }}"
+                          hx-swap="innerHTML"
+                          class="rounded border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-[11px] text-indigo-200 hover:bg-indigo-500/25">
+                    Quiz
+                  </button>
+
+                  {% if step.status == 'completed' %}
+                  <form method="POST" action="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/reopen"
+                        hx-post="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/reopen"
+                        hx-target="#workspace" hx-swap="outerHTML" class="inline">
+                    <button type="submit" class="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200">
+                      Reopen
+                    </button>
+                  </form>
+                  {% else %}
+                  <form method="POST" action="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/complete"
+                        hx-post="/profiles/{{ profile.id }}/steps/{{ step.skill_id }}/complete"
+                        hx-target="#workspace" hx-swap="outerHTML" class="inline">
+                    <button type="submit" class="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500">
+                      Complete
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              </div>
+
+              <p class="mt-1.5 text-xs text-slate-300">{{ step.milestone_task }}</p>
+              {% if step.bridge and step.bridge.analogy %}
+              <p class="mt-1 text-[11px] text-cyan-200/90">Bridge ({{ step.bridge.source }}): {{ step.bridge.analogy }}</p>
+              {% endif %}
+              <div id="quiz-slot-{{ step.skill_id }}"></div>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>

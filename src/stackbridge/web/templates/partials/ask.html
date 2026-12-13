@@ -1,0 +1,46 @@
+<div class="space-y-3">
+  {% if error %}
+  <div class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  {% if answer %}
+  <div class="rounded-xl border border-indigo-500/40 bg-slate-950/90 p-3.5 text-xs space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-semibold text-indigo-300">Coach Answer</span>
+      {% if answer.source == 'gemini' %}
+        <span class="rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">Live</span>
+      {% else %}
+        <span class="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Offline fallback</span>
+      {% endif %}
+    </div>
+    <p class="text-slate-300 italic">Q: {{ answer.question }}</p>
+    <p class="leading-relaxed text-slate-100 whitespace-pre-line">{{ answer.answer }}</p>
+    {% if answer.referenced_skills %}
+    <div class="flex flex-wrap gap-1 pt-1">
+      {% for sk in answer.referenced_skills %}
+      <span class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">{{ sk }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if history %}
+  <div class="space-y-2 pt-1">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Recent Q&amp;A</div>
+    {% for item in history %}
+      {% if not answer or item != answer %}
+      <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-xs space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium text-slate-200">{{ item.question }}</span>
+          <span class="text-[10px] text-slate-400">{% if item.source == 'gemini' %}Live{% else %}Offline fallback{% endif %}</span>
+        </div>
+        <p class="text-slate-400">{{ item.answer }}</p>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

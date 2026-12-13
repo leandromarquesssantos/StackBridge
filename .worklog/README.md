@@ -87,4 +87,12 @@ Record the decisions that shaped your solution, and why you made them.
 - **Options considered:** `google-genai` SDK; custom `httpx.BaseTransport` (retry/backoff, circuit breaker, fault injection) + Pydantic v2 models + `FallbackCoach`.
 - **Choice:** Custom `httpx.BaseTransport` + Pydantic v2 + `Coach.ask` with 500-char validation, injection-hardened prompt, and taxonomy fallback.
 - **Why:** Deterministic `MockTransport` testing, zero key leakage, and graceful degradation across all 100 `skills.json` nodes.
+- **Commits:** `3e8c2bc`
+
+### D12. Sync FastAPI + Jinja2 (`autoescape=True`) + HTMX for wizard, `/learn`, and `/manager`
+- **When:** day 2 | **Area:** interface
+- **Context:** Needed clean multi-step onboarding, focused `/learn` + Ask Coach Q&A, and power-user `/manager` workbench over sync `sqlite3`.
+- **Options considered:** Async FastAPI + `aiosqlite`; sync FastAPI endpoints (`def`) with Jinja2 (`autoescape=True`) and HTMX partials.
+- **Choice:** Sync FastAPI + Jinja2 + HTMX (`routes_wizard`, `routes_learn`, `routes_manager`, `routes_api`) with step-skipping guards and `303` non-JS fallback.
+- **Why:** Matches single-connection SQLite locking safely, keeps XSS autoescaping enabled, and reuses one domain/planner core across both views.
 - **Commits:** pending

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Your Skills | StackBridge{% endblock %}
+
+{% block body %}
+<main class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h1 class="text-xl font-bold text-white">Confirm your current skills</h1>
+      <p class="text-sm text-slate-400">
+        {% if profile.home_stack %}
+          Pre-ticked for <strong class="text-indigo-300">{{ profile.home_stack }}</strong>. Adjust levels or add anything else you already know.
+        {% else %}
+          Select the skills you already know and your current proficiency tier.
+        {% endif %}
+      </p>
+    </div>
+    <span class="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
+      Step 2 of 5 · Your skills
+    </span>
+  </div>
+
+  <form method="POST" action="/start/2" class="space-y-6">
+    <div class="grid gap-4 md:grid-cols-2">
+      {% for family, nodes in families %}
+      <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+        <h2 class="mb-3 border-b border-slate-800 pb-2 text-xs font-bold uppercase tracking-wider text-indigo-300">
+          {{ family }}
+        </h2>
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+          {% for node in nodes %}
+          {% set current_lvl = selected_levels.get(node.id, 0) %}
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800/70 bg-slate-950/60 px-2.5 py-1.5 text-xs">
+            <label class="flex cursor-pointer items-center gap-2 text-slate-200">
+              <input type="checkbox" name="skill_ids" value="{{ node.id }}"
+                     {% if current_lvl > 0 %}checked{% endif %}
+                     class="h-3.5 w-3.5 rounded accent-indigo-500">
+              <span>{{ node.name }}</span>
+            </label>
+            <select name="level_{{ node.id }}"
+                    class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="1" {% if current_lvl == 1 %}selected{% endif %}>Beginner</option>
+              <option value="2" {% if current_lvl == 2 or current_lvl == 0 %}selected{% endif %}>Intermediate</option>
+              <option value="3" {% if current_lvl == 3 %}selected{% endif %}>Advanced</option>
+            </select>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <div class="flex items-center justify-between border-t border-slate-800 pt-4">
+      <a href="/start/1" class="text-sm text-slate-400 hover:text-white">← Back</a>
+      <button type="submit"
+              class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-indigo-500">
+        Continue to Goal →
+      </button>
+    </div>
+  </form>
+</main>
+{% endblock %}

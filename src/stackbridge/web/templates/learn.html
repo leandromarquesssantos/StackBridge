@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Learn — {{ profile.name }} | StackBridge{% endblock %}
+
+{% block body %}
+<main id="learn-main" class="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 space-y-6">
+  <!-- Top Header + Slim Progress Bar -->
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/" class="inline-flex h-6 w-6 items-center justify-center rounded bg-indigo-600 text-[11px] font-extrabold text-white">SB</a>
+        <h1 class="text-lg font-bold text-white">{{ profile.name }}</h1>
+        <span class="text-xs text-slate-400">· {{ profile.goal.title }}</span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      {% if agent.last_source == 'gemini' %}
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+          <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span>
+          Live
+        </span>
+      {% else %}
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+          <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+          Offline fallback
+        </span>
+      {% endif %}
+      <a href="/learn/path" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-indigo-500 hover:text-white">
+        See full path →
+      </a>
+    </div>
+  </header>
+
+  <!-- Slim Progress Bar -->
+  <section class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+    <div class="flex items-center justify-between text-xs text-slate-300">
+      <span>Progress: <strong class="text-white">{{ completed_count }} / {{ total_count }}</strong> milestones</span>
+      <span>{{ progress_pct }}% · ~{{ remaining_hours }}h remaining</span>
+    </div>
+    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+      <div class="h-full rounded-full bg-indigo-500 transition-all" style="width: {{ progress_pct }}%"></div>
+    </div>
+  </section>
+
+  {% if flash_message %}
+  <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-200">
+    {{ flash_message }}
+  </div>
+  {% endif %}
+
+  <!-- What changed / What's next Diff Banner -->
+  {% if last_diff and last_diff.summary %}
+  <section class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-100">
+    <span class="font-semibold uppercase tracking-wider text-cyan-300">What changed / What's next:</span>
+    <span class="ml-1">{{ last_diff.summary }}</span>
+  </section>
+  {% endif %}
+
+  <div class="grid gap-6 lg:grid-cols-5">
+    <!-- Single Up Next Step Card (3 cols) -->
+    <section class="lg:col-span-3 space-y-4">
+      {% if up_next %}
+      <div class="rounded-2xl border border-indigo-500/40 bg-slate-900/80 p-6 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <span class="inline-block rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-200">
+              Up Next · Step {{ up_next.order_index }}
+            </span>
+            <h2 class="mt-2 text-xl font-bold text-white">{{ up_next.skill_name }}</h2>
+            <p class="text-xs text-slate-400">
+              {{ up_next.phase }} · {{ up_next.from_level.label }} → {{ up_next.target_level.label }} · ~{{ up_next.estimated_hours }}h
+            </p>
+          </div>
+
+          <form method="POST" action="/learn/steps/{{ up_next.skill_id }}/bridge">
+            <button type="submit"
+                    class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white">
+              Refresh with Coach
+            </button>
+          </form>
+        </div>
+
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-2.5 text-xs">
+          <div>
+            <span class="font-semibold text-indigo-300">Milestone Task:</span>
+            <p class="mt-0.5 leading-relaxed text-slate-200">{{ up_next.milestone_task }}</p>
+          </div>
+          {% if up_next.bridge and up_next.bridge.analogy %}
+          <div class="border-t border-slate-800/80 pt-2.5">
+            <span class="font-semibold text-cyan-300">Stack-Bridge Analogy:</span>
+            <p class="mt-0.5 leading-relaxed text-slate-200">{{ up_next.bridge.analogy }}</p>
+            {% if up_next.bridge.mental_model_shift %}
+            <p class="mt-1.5 text-slate-300"><strong class="text-slate-200">Mental Model Shift:</strong> {{ up_next.bridge.mental_model_shift }}</p>
+            {% endif %}
+            {% if up_next.bridge.micro_task %}
+            <p class="mt-1.5 text-slate-300"><strong class="text-slate-200">25-min Micro-Task:</strong> {{ up_next.bridge.micro_task }}</p>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button"
+                  hx-get="/learn/steps/{{ up_next.skill_id }}/quiz"
+                  hx-target="#quiz-slot-{{ up_next.skill_id }}"
+                  hx-swap="innerHTML"
+                  class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
+            Take 2-Q Verification Quiz
+          </button>
+
+          <form method="POST" action="/learn/steps/{{ up_next.skill_id }}/complete">
+            <button type="submit"
+                    class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-emerald-500">
+              Mark Complete
+            </button>
+          </form>
+        </div>
+
+        <div id="quiz-slot-{{ up_next.skill_id }}"></div>
+      </div>
+      {% else %}
+      <div class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center space-y-3">
+        <h2 class="text-lg font-bold text-white">All milestones completed!</h2>
+        <p class="text-sm text-emerald-100">
+          You have completed every step in <strong>{{ profile.goal.title }}</strong>.
+        </p>
+        <div class="flex justify-center gap-3 pt-2">
+          <a href="/learn/path" class="rounded-lg border border-emerald-400/40 bg-slate-900 px-4 py-2 text-xs font-semibold text-white">
+            Review Full Path
+          </a>
+          <a href="/start/3" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">
+            Set New Goal
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Ask Coach Panel (2 cols) -->
+    <aside id="ask-coach-panel" class="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
+      <div>
+        <h2 class="text-sm font-bold text-white">Ask Coach</h2>
+        <p class="mt-0.5 text-xs text-slate-400">
+          Ask anything about your current milestone, prerequisites, or how concepts map from {{ profile.home_stack or 'your stack' }}.
+        </p>
+      </div>
+
+      <form method="POST"
+            action="/learn/ask"
+            hx-post="/learn/ask"
+            hx-target="#ask-coach-results"
+            hx-swap="innerHTML"
+            hx-indicator="#ask-spin"
+            class="space-y-2.5">
+        <textarea name="question" rows="3" maxlength="500"
+                  placeholder="e.g. How do Go interfaces compare to TypeScript interfaces?"
+                  class="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <button type="submit"
+                  class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500">
+            Ask Coach
+          </button>
+          <span id="ask-spin" class="htmx-indicator text-xs text-indigo-300">Thinking…</span>
+        </div>
+      </form>
+
+      <div id="ask-coach-results">
+        {% include "partials/ask.html" %}
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
