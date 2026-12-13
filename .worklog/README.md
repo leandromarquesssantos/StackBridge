@@ -107,5 +107,12 @@ Record the decisions that shaped your solution, and why you made them.
 - **Choice:** Unified `#workspace` HTMX partial swap + dedicated inline `#quiz-slot-{id}` partials + pure-Go Bezier `<svg>` rendering.
 - **Why:** Eliminates DOM state drift across panels while keeping zero frontend build tooling and fast sub-10ms Go template renders.
 - **Agent's role:** Keymaker implemented `internal/web`, embedded HTML templates, `cmd/stackbridge`, and end-to-end `httptest` integration tests.
-- **Commits:** pending
+- **Commits:** `70123b0`
 - **Looking back:** Unified server rendering kept every panel consistent across replans and fault-injection transitions.
+
+---
+
+## Anything else
+
+- The final two review subagents (`architect`, `oracle`) hit a provider quota limit, so the closing review was done directly: `go vet`, `go test ./...`, a secret/personal-data scan and a live smoke test with an injected 503 (fallback served, error shown in the telemetry bar).
+- Not tested against the live Gemini API (no key was used during development); the live path is covered by `httptest` servers only.
