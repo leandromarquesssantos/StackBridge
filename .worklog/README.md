@@ -65,5 +65,33 @@ Record the decisions that shaped your solution, and why you made them.
 - **Choice:** Transactional SQLite repository (`internal/store`) using `modernc.org/sqlite` (`CGO_ENABLED=0`) seeded automatically with three realistic cross-stack personas.
 - **Why:** Single-file local durability, atomic transactions across profile/override/step updates, and instant demo onboarding via seeded personas. Trade-off: serialized writer (`MaxOpenConns(1)`), ideal for local single-node usage.
 - **Agent's role:** Keymaker implemented `sqlite.go`, `seed.go`, and table-driven tests across `:memory:` and temp-file databases, verifying taxonomy integrity and Windows file-handle cleanup.
-- **Commits:** pending
+- **Commits:** `52035e2`
 - **Looking back:** Storing `path_events` directly alongside `path_steps` made mid-journey replan history survive restarts cleanly.
+
+---
+
+### D5. Custom stdlib `net/http` Gemini client over vendor GenAI SDK
+
+- **When:** day 1
+- **Area:** agent integration
+- **Context:** Needed structured JSON calls to `gemini-2.5-flash` while keeping Go idiomaticity transparent and avoiding transitive dependency bloat.
+- **Options considered:** Official `google.golang.org/genai` SDK (~30 transitive packages); lean typed client over Go stdlib `net/http` with header-only auth (`x-goog-api-key`) and `responseMimeType: "application/json"`.
+- **Choice:** Custom stdlib `net/http` client in `internal/llm/gemini.go` validating every returned skill ID against `skills.json`.
+- **Why:** Keeps `go.mod` minimal, prevents API keys from leaking into `*url.Error` strings, and makes HTTP failure testing deterministic via `httptest.NewServer`. Trade-off: manual request/response structs.
+- **Agent's role:** Keymaker built `GeminiClient` with taxonomy-bound schema validation and secret-redaction checks.
+- **Commits:** pending
+- **Looking back:** Stdlib `net/http` gave direct control over per-attempt context timeouts and transport hooks.
+
+---
+
+### D6. Circuit-breaker `RoundTripper`, deterministic fallback coach, and live fault injection
+
+- **When:** day 1
+- **Area:** resilience
+- **Context:** LLM calls fail in production (`429`, `503`, timeouts, malformed JSON, missing keys), and evaluators explicitly test how the agent feature behaves when calls fail.
+- **Options considered:** Surface an error toast blocking coaching actions; wrap `GeminiClient` in a retry + circuit-breaker `http.RoundTripper` and `FallbackCoach` decorator with UI-controllable fault injection.
+- **Choice:** `ResilientTransport` (exponential backoff retry + `closed/open/half_open` circuit breaker + `503`/`429`/timeout/corrupt-JSON injector) paired with `FallbackCoach`.
+- **Why:** Guarantees uninterrupted UX during outages while surfacing honest degraded-mode telemetry (`AgentStatus`) on screen.
+- **Agent's role:** Keymaker implemented `transport.go`, `fallback.go`, and table-driven `httptest` tests across all fault modes and all 100 `skills.json` nodes.
+- **Commits:** pending
+- **Looking back:** Running fault injection through `ResilientTransport` even without an API key makes failure demos reproducible anywhere.
