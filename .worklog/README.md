@@ -79,7 +79,7 @@ Record the decisions that shaped your solution, and why you made them.
 - **Choice:** Custom stdlib `net/http` client in `internal/llm/gemini.go` validating every returned skill ID against `skills.json`.
 - **Why:** Keeps `go.mod` minimal, prevents API keys from leaking into `*url.Error` strings, and makes HTTP failure testing deterministic via `httptest.NewServer`. Trade-off: manual request/response structs.
 - **Agent's role:** Keymaker built `GeminiClient` with taxonomy-bound schema validation and secret-redaction checks.
-- **Commits:** pending
+- **Commits:** `725d562`
 - **Looking back:** Stdlib `net/http` gave direct control over per-attempt context timeouts and transport hooks.
 
 ---
@@ -93,5 +93,19 @@ Record the decisions that shaped your solution, and why you made them.
 - **Choice:** `ResilientTransport` (exponential backoff retry + `closed/open/half_open` circuit breaker + `503`/`429`/timeout/corrupt-JSON injector) paired with `FallbackCoach`.
 - **Why:** Guarantees uninterrupted UX during outages while surfacing honest degraded-mode telemetry (`AgentStatus`) on screen.
 - **Agent's role:** Keymaker implemented `transport.go`, `fallback.go`, and table-driven `httptest` tests across all fault modes and all 100 `skills.json` nodes.
-- **Commits:** pending
+- **Commits:** `725d562`
 - **Looking back:** Running fault injection through `ResilientTransport` even without an API key makes failure demos reproducible anywhere.
+
+---
+
+### D7. Unified HTMX `#workspace` swap and server-rendered inline SVG skill graph
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** Completing steps, editing profile skills, changing overrides, or tripping LLM faults mutates multiple UI regions at once (SVG graph, gap counts, path diff banner, step cards, telemetry bar).
+- **Options considered:** Client-side JS SPA state store + D3/Cytoscape graph bundle; fine-grained out-of-band HTMX swaps risking stale widgets; unified server-rendered `#workspace` HTMX swap with pure-Go `<svg>` layout and `303 See Other` progressive-enhancement fallback.
+- **Choice:** Unified `#workspace` HTMX partial swap + dedicated inline `#quiz-slot-{id}` partials + pure-Go Bezier `<svg>` rendering.
+- **Why:** Eliminates DOM state drift across panels while keeping zero frontend build tooling and fast sub-10ms Go template renders.
+- **Agent's role:** Keymaker implemented `internal/web`, embedded HTML templates, `cmd/stackbridge`, and end-to-end `httptest` integration tests.
+- **Commits:** pending
+- **Looking back:** Unified server rendering kept every panel consistent across replans and fault-injection transitions.
