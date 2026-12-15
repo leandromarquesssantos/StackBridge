@@ -289,6 +289,29 @@ def test_wizard_step2_collapsible_topics(web_client: TestClient) -> None:
     assert "selected" in page2.text
 
 
+def test_wizard_step3_career_path_auto_selects_skills(web_client: TestClient) -> None:
+    web_client.post(
+        "/start/1",
+        data={"name": "Career Switcher", "home_stack": "Python", "years_experience": "2"},
+        follow_redirects=False,
+    )
+    page3 = web_client.get("/start/3")
+    assert page3.status_code == 200
+    for title in ("DevOps Engineer", "Product Ops", "Full-Stack Developer", "AI Solutions Engineer", "Project Manager"):
+        assert title in page3.text
+
+    # Select Product Ops -> auto-selects Agile, Scrum, Jira, Data Analytics, SQL, etc.
+    sel = web_client.post("/start/3", data={"preset_id": "career-product-ops"}, follow_redirects=False)
+    assert sel.status_code == 303
+    assert sel.headers["location"] == "/start/4"
+
+    page4 = web_client.get("/start/4")
+    assert page4.status_code == 200
+    assert "Product Ops" in page4.text
+    assert "Jira" in page4.text
+    assert "Scrum" in page4.text
+
+
 def test_ask_coach_happy_fallback_validation_and_xss(web_client: TestClient) -> None:
     web_client.post("/start/demo", data={"persona_id": DEFAULT_PERSONA_ID})
 

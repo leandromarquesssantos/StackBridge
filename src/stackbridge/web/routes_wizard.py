@@ -23,7 +23,7 @@ from stackbridge.llm.coach import Coach
 from stackbridge.planner import analyze_gaps, build_path
 from stackbridge.store import Store, WorkspaceState
 from stackbridge.taxonomy.graph import SkillGraph
-from stackbridge.taxonomy.presets import get_preset, home_stack_defaults, presets
+from stackbridge.taxonomy.presets import career_tracks, get_preset, home_stack_defaults, presets
 from stackbridge.web.app import (
     PROFILE_COOKIE_NAME,
     recompute_and_save,
@@ -259,6 +259,16 @@ def wizard_step_3(request: Request) -> Response:
         return redir
     assert ws is not None
 
+    graph: SkillGraph = request.app.state.graph
+    tracks = []
+    for p in career_tracks():
+        names = [
+            graph.get(t.skill_id).name
+            for t in p.targets
+            if graph.get(t.skill_id) is not None
+        ]
+        tracks.append({"preset": p, "skill_names": names})
+
     templates: Jinja2Templates = request.app.state.templates
     return templates.TemplateResponse(
         request,
@@ -267,6 +277,7 @@ def wizard_step_3(request: Request) -> Response:
             "request": request,
             "step_num": 3,
             "profile": ws.profile,
+            "career_tracks": tracks,
             "presets": presets(),
             "error": "",
         },

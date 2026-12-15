@@ -32,7 +32,7 @@ from stackbridge.llm.coach import Coach
 from stackbridge.planner import analyze_gaps, build_path
 from stackbridge.store import DEFAULT_PERSONA_ID, Store, WorkspaceState
 from stackbridge.taxonomy.graph import SkillGraph
-from stackbridge.taxonomy.presets import presets
+from stackbridge.taxonomy.presets import career_tracks, presets
 from stackbridge.taxonomy.svg import build_svg
 
 PROFILE_COOKIE_NAME = "sb_profile"
@@ -314,7 +314,7 @@ def build_manager_context(
         "steps": ws.steps,
         "report": report,
         "svg": svg,
-        "presets": presets(),
+        "presets": career_tracks() + presets(),
         "all_skills": graph.all(),
         "last_diff": ws.last_diff,
         "history": ws.history,

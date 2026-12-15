@@ -195,31 +195,127 @@ _HOME_STACK_DEFAULTS: dict[str, tuple[tuple[int, SkillLevel], ...]] = {
 }
 
 
+_CAREER_TRACKS: tuple[RolePreset, ...] = (
+    RolePreset(
+        id="career-devops",
+        title="DevOps Engineer",
+        category="Career Path",
+        description=(
+            "Auto-selects Linux, Docker, Kubernetes, Terraform, GitHub Actions, "
+            "and Grafana observability for reliable CI/CD and cloud automation."
+        ),
+        targets=[
+            TargetSkill(177, SkillLevel.ADVANCED),
+            TargetSkill(13, SkillLevel.ADVANCED),
+            TargetSkill(88, SkillLevel.INTERMEDIATE),
+            TargetSkill(152, SkillLevel.INTERMEDIATE),
+            TargetSkill(1183, SkillLevel.INTERMEDIATE),
+            TargetSkill(204, SkillLevel.INTERMEDIATE),
+            TargetSkill(134, SkillLevel.INTERMEDIATE),
+        ],
+    ),
+    RolePreset(
+        id="career-product-ops",
+        title="Product Ops",
+        category="Career Path",
+        description=(
+            "Auto-selects Agile, Scrum, Jira, Data Analytics, Power BI, SQL, and API "
+            "literacy to connect product delivery with telemetry."
+        ),
+        targets=[
+            TargetSkill(60, SkillLevel.INTERMEDIATE),
+            TargetSkill(231, SkillLevel.ADVANCED),
+            TargetSkill(232, SkillLevel.INTERMEDIATE),
+            TargetSkill(225, SkillLevel.ADVANCED),
+            TargetSkill(315, SkillLevel.INTERMEDIATE),
+            TargetSkill(130, SkillLevel.INTERMEDIATE),
+            TargetSkill(92, SkillLevel.BEGINNER),
+            TargetSkill(221, SkillLevel.BEGINNER),
+        ],
+    ),
+    RolePreset(
+        id="career-fullstack",
+        title="Full-Stack Developer",
+        category="Career Path",
+        description=(
+            "Auto-selects TypeScript, React.js, Next.js, Node.js, REST APIs, "
+            "PostgreSQL, Docker, and Git for end-to-end web delivery."
+        ),
+        targets=[
+            TargetSkill(26, SkillLevel.ADVANCED),
+            TargetSkill(9, SkillLevel.INTERMEDIATE),
+            TargetSkill(113, SkillLevel.INTERMEDIATE),
+            TargetSkill(33, SkillLevel.INTERMEDIATE),
+            TargetSkill(377, SkillLevel.INTERMEDIATE),
+            TargetSkill(14, SkillLevel.INTERMEDIATE),
+            TargetSkill(13, SkillLevel.BEGINNER),
+            TargetSkill(233, SkillLevel.INTERMEDIATE),
+        ],
+    ),
+    RolePreset(
+        id="career-ai-solutions",
+        title="AI Solutions Engineer",
+        category="Career Path",
+        description=(
+            "Auto-selects Python, AI Engineering, Prompt Engineering, OpenAI API, "
+            "LangChain, and RAG to ship production LLM solutions."
+        ),
+        targets=[
+            TargetSkill(75, SkillLevel.INTERMEDIATE),
+            TargetSkill(1336, SkillLevel.INTERMEDIATE),
+            TargetSkill(1574, SkillLevel.INTERMEDIATE),
+            TargetSkill(559, SkillLevel.ADVANCED),
+            TargetSkill(558, SkillLevel.INTERMEDIATE),
+            TargetSkill(612, SkillLevel.INTERMEDIATE),
+            TargetSkill(1319, SkillLevel.ADVANCED),
+        ],
+    ),
+    RolePreset(
+        id="career-project-manager",
+        title="Project Manager",
+        category="Career Path",
+        description=(
+            "Auto-selects Project Management, Agile, Scrum, Jira, MS 365, "
+            "Data Analytics, and GitHub Copilot for technical delivery leadership."
+        ),
+        targets=[
+            TargetSkill(60, SkillLevel.ADVANCED),
+            TargetSkill(231, SkillLevel.ADVANCED),
+            TargetSkill(232, SkillLevel.ADVANCED),
+            TargetSkill(225, SkillLevel.ADVANCED),
+            TargetSkill(743, SkillLevel.INTERMEDIATE),
+            TargetSkill(315, SkillLevel.BEGINNER),
+            TargetSkill(1226, SkillLevel.BEGINNER),
+        ],
+    ),
+)
+
+
+def _clone_preset(p: RolePreset) -> RolePreset:
+    return RolePreset(
+        id=p.id,
+        title=p.title,
+        category=p.category,
+        description=p.description,
+        targets=list(p.targets),
+    )
+
+
 def presets() -> list[RolePreset]:
     """Return a defensive copy of all curated role, stack, and project presets."""
-    return [
-        RolePreset(
-            id=p.id,
-            title=p.title,
-            category=p.category,
-            description=p.description,
-            targets=list(p.targets),
-        )
-        for p in _CURATED_PRESETS
-    ]
+    return [_clone_preset(p) for p in _CURATED_PRESETS]
+
+
+def career_tracks() -> list[RolePreset]:
+    """Return curated career-path presets that auto-select skills to learn."""
+    return [_clone_preset(p) for p in _CAREER_TRACKS]
 
 
 def get_preset(preset_id: str) -> RolePreset | None:
-    """Look up a curated preset by ID."""
-    for p in _CURATED_PRESETS:
+    """Look up a curated preset or career track by ID."""
+    for p in (*_CAREER_TRACKS, *_CURATED_PRESETS):
         if p.id == preset_id:
-            return RolePreset(
-                id=p.id,
-                title=p.title,
-                category=p.category,
-                description=p.description,
-                targets=list(p.targets),
-            )
+            return _clone_preset(p)
     return None
 
 
