@@ -2,101 +2,159 @@
 {% block title %}Learn — {{ profile.name }} | StackBridge{% endblock %}
 
 {% block body %}
-<main id="learn-main" class="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 space-y-6">
-  <!-- Top Header + Slim Progress Bar -->
-  <header class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="/" aria-label="StackBridge">{% include "partials/brand.html" %}</a>
-        <h1 class="text-lg font-bold text-white">{{ profile.name }}</h1>
-        <span class="text-xs text-slate-400">· {{ profile.goal.title }}</span>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-3">
-      {% if agent.last_source == 'gemini' %}
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
-          <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span>
-          Live
-        </span>
-      {% else %}
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
-          <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-          Offline fallback
-        </span>
-      {% endif %}
-      <a href="/learn/path" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-indigo-500 hover:text-white">
-        See full path →
-      </a>
+<style>
+  #learn-main { overflow-wrap:anywhere; }
+  .journey-list li { position:relative; display:flex; align-items:center; gap:.85rem; padding:.65rem .75rem; }
+  .journey-list li:not(:last-child)::before {
+    content:""; position:absolute; top:50%; height:100%; left:calc(1.5rem - 1px);
+    width:2px; background:#263944;
+  }
+  .journey-list li[data-status="completed"]::before { background:#129481; }
+  .journey-list .marker {
+    position:relative; display:grid; place-items:center; flex:none; width:1.5rem; height:1.5rem;
+    border-radius:50%; font-size:.75rem; font-weight:600;
+  }
+  .journey-list [aria-current] .marker { box-shadow:0 0 0 4px #61e6ce20; }
+  .bridge-panel { background:linear-gradient(115deg,#103333,#0e242b 75%); }
+  #learn-main summary { cursor:pointer; }
+  #learn-main details[open] > summary .chevron { transform:rotate(180deg); }
+  #learn-main :is(button,a,summary,.chevron) { transition:color .18s, background-color .18s, border-color .18s, transform .18s; }
+  #learn-main button:active { transform:translateY(1px); }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes learn-progress { from { transform:scaleX(0); } }
+    #learn-main [role="progressbar"] > div { transform-origin:left; animation:learn-progress .35s ease-out; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #learn-main :is(button,a,summary,.chevron) { transition:none; }
+    #learn-main button:active { transform:none; }
+  }
+</style>
+<main id="learn-main" class="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
+  <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 py-3 sm:py-5">
+    <a href="/" class="flex items-center gap-2 text-base font-bold tracking-tight text-white sm:text-xl">
+      {% include "partials/brand.html" %}StackBridge
+    </a>
+    <div class="flex flex-wrap items-center gap-2 text-sm sm:gap-4">
+      {% set live = agent.last_source == 'gemini' %}
+      <span class="flex items-center gap-2 text-xs {{ 'text-indigo-300' if live else 'text-amber-200' }}">
+        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ 'Live' if live else 'Offline fallback' }}
+      </span>
+      <span class="flex items-center gap-2 font-medium" title="{{ profile.name }}">
+        <span aria-hidden="true" class="grid h-8 w-8 place-items-center rounded-full bg-slate-800 text-indigo-300">{{ profile.name[:1] | upper }}</span>
+        <span class="sr-only sm:not-sr-only">{{ profile.name }}</span>
+      </span>
     </div>
   </header>
 
-  <!-- Slim Progress Bar -->
-  <section class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-    <div class="flex items-center justify-between text-xs text-slate-300">
-      <span>Progress: <strong class="text-white">{{ completed_count }} / {{ total_count }}</strong> milestones</span>
-      <span>{{ progress_pct }}% · ~{{ remaining_hours }}h remaining</span>
-    </div>
-    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-      <div class="h-full rounded-full bg-indigo-500 transition-all" style="width: {{ progress_pct }}%"></div>
-    </div>
-  </section>
-
-  {% if flash_message %}
-  <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-200">
-    {{ flash_message }}
-  </div>
-  {% endif %}
-
-  <!-- What changed / What's next Diff Banner -->
-  {% if last_diff and last_diff.summary %}
-  <section class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-100">
-    <span class="font-semibold uppercase tracking-wider text-cyan-300">What changed / What's next:</span>
-    <span class="ml-1">{{ last_diff.summary }}</span>
-  </section>
-  {% endif %}
-
-  <div class="grid gap-6 lg:grid-cols-5">
-    <!-- Single Up Next Step Card (3 cols) -->
-    <section class="lg:col-span-3 space-y-4">
-      {% if up_next %}
-      <div class="rounded-2xl border border-indigo-500/40 bg-slate-900/80 p-6 shadow-xl space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <span class="inline-block rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-200">
-              Up Next · Step {{ up_next.order_index }}
+  <div class="grid items-start gap-6 pt-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12 lg:pt-9">
+    <aside aria-label="Learning path" class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 lg:sticky lg:top-5 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xs font-semibold uppercase tracking-widest text-slate-400">Learning path</h2>
+        <strong class="text-sm text-indigo-300">{{ progress_pct }}%</strong>
+      </div>
+      <p class="mt-2 font-semibold text-white">{{ profile.goal.title }}</p>
+      <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-label="Progress" aria-valuenow="{{ progress_pct }}">
+        <div class="h-full rounded-full bg-indigo-300" style="width: {{ progress_pct }}%"></div>
+      </div>
+      <div class="mt-2 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+        <span>{{ completed_count }} / {{ total_count }} steps</span>
+        <span>~{{ remaining_hours }}h remaining</span>
+      </div>
+      {% if steps %}
+      <details id="journey" class="mt-4 border-t border-slate-800 pt-3" open>
+        <summary class="flex items-center justify-between text-sm font-medium text-slate-300 hover:text-white lg:hidden">
+          Your milestones
+          <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </summary>
+        <ol class="journey-list mt-3 text-sm lg:mt-0">
+          {% for step in steps %}
+          {% set current = step.status == 'up_next' %}
+          {% set done = step.status == 'completed' %}
+          <li data-status="{{ step.status }}" {% if current %}aria-current="step"{% endif %}
+              class="{{ 'rounded-lg bg-indigo-500/15 font-semibold text-indigo-200' if current else 'text-slate-300' if done else 'text-slate-400' }}">
+            <span class="marker {{ 'bg-indigo-300 text-slate-950' if current else 'bg-indigo-700 text-white' if done else 'border border-slate-700 bg-slate-900' }}">
+              {% if done %}<span class="sr-only">Completed</span>✓{% else %}{{ step.order_index }}{% endif %}
             </span>
-            <h2 class="mt-2 text-xl font-bold text-white">{{ up_next.skill_name }}</h2>
-            <p class="text-xs text-slate-400">
-              {{ up_next.phase }} · {{ up_next.from_level.label }} → {{ up_next.target_level.label }} · ~{{ up_next.estimated_hours }}h
-            </p>
-          </div>
+            {{ step.skill_name }}
+          </li>
+          {% endfor %}
+        </ol>
+      </details>
+      <script>
+        (() => {
+          const journey = document.getElementById('journey');
+          const desktop = matchMedia('(min-width: 1024px)');
+          const sync = () => { journey.open = desktop.matches; };
+          sync();
+          desktop.addEventListener('change', sync);
+        })();
+      </script>
+      {% endif %}
+      <a href="/learn/path" class="mt-2 block text-sm font-medium text-indigo-300 hover:text-white lg:mt-4 lg:border-t lg:border-slate-800 lg:pt-4">See full path →</a>
+    </aside>
 
-          <form method="POST" action="/learn/steps/{{ up_next.skill_id }}/bridge">
-            <button type="submit"
-                    class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white">
-              Refresh with Coach
-            </button>
-          </form>
+    <div class="min-w-0 space-y-5">
+      {% if flash_message %}
+      <div role="status" class="rounded-lg bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{{ flash_message }}</div>
+      {% endif %}
+      {% if last_diff and last_diff.summary %}
+      <section class="border-l-2 border-cyan-500/60 pl-3 text-xs leading-relaxed text-slate-300">
+        <strong class="text-cyan-200">What changed / What's next:</strong> {{ last_diff.summary }}
+      </section>
+      {% endif %}
+
+      {% if up_next %}
+      <section aria-labelledby="milestone" class="space-y-5">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-indigo-300">
+            Up Next · Step {{ up_next.order_index }} of {{ total_count }}
+            <span class="ml-2 text-slate-400">{{ up_next.phase }}</span>
+          </p>
+          <h1 id="milestone" class="mt-2 text-4xl font-bold text-white sm:text-5xl">{{ up_next.skill_name }}</h1>
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-300">
+            {{ up_next.from_level.label if up_next.from_level else 'New to this' }} <span class="text-indigo-300">→</span> {{ up_next.target_level.label }}
+            <svg class="ml-3 text-slate-400" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4v4l3 2"/></svg>
+            ~{{ up_next.estimated_hours }}h
+          </div>
         </div>
 
-        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-2.5 text-xs">
-          <div>
-            <span class="font-semibold text-indigo-300">Milestone Task:</span>
-            <p class="mt-0.5 leading-relaxed text-slate-200">{{ up_next.milestone_task }}</p>
+        <article class="bridge-panel rounded-2xl border border-indigo-500/40 p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="flex items-center gap-2 text-lg font-bold text-indigo-300">
+              <svg aria-hidden="true" width="32" height="28" viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M1 20h30M7 24V4m18 20V4M1 15Q6 13 7 6Q16 21 25 6Q26 13 31 15M11 11v9m5-6v6m5-9v9"/>
+              </svg>
+              Stack Bridge
+            </h2>
+            <form method="POST" action="/learn/steps/{{ up_next.skill_id }}/bridge">
+              <button class="flex items-center gap-2 rounded-lg border border-indigo-300/25 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-500/20">
+                <span aria-hidden="true" class="text-base leading-none">↻</span> Refresh with Coach
+              </button>
+            </form>
           </div>
-          {% if up_next.bridge and up_next.bridge.analogy %}
-          <div class="border-t border-slate-800/80 pt-2.5">
-            <span class="font-semibold text-cyan-300">Stack-Bridge Analogy:</span>
-            <p class="mt-0.5 leading-relaxed text-slate-200">{{ up_next.bridge.analogy }}</p>
-            {% if up_next.bridge.mental_model_shift %}
-            <p class="mt-1.5 text-slate-300"><strong class="text-slate-200">Mental Model Shift:</strong> {{ up_next.bridge.mental_model_shift }}</p>
+          {% set bridge = up_next.bridge %}
+          {% if bridge and bridge.analogy %}
+          <p class="mt-3 leading-relaxed text-slate-100">{{ bridge.analogy }}</p>
+          {% if bridge.mental_model_shift or bridge.micro_task %}
+          <details class="mt-4 border-t border-indigo-300/15 pt-3 text-sm">
+            <summary class="font-medium text-indigo-200 hover:text-white">Explore the analogy{% if bridge.micro_task %} · 25 min practice{% endif %}</summary>
+            {% if bridge.mental_model_shift %}
+            <p class="mt-3 leading-relaxed text-slate-300">{{ bridge.mental_model_shift }}</p>
             {% endif %}
-            {% if up_next.bridge.micro_task %}
-            <p class="mt-1.5 text-slate-300"><strong class="text-slate-200">25-min Micro-Task:</strong> {{ up_next.bridge.micro_task }}</p>
+            {% if bridge.micro_task %}
+            <p class="mt-3 leading-relaxed text-slate-300"><strong class="text-indigo-200">Practice</strong> · {{ bridge.micro_task }}</p>
             {% endif %}
-          </div>
+          </details>
           {% endif %}
+          {% endif %}
+        </article>
+
+        <div>
+          <h2 class="flex items-center gap-2 text-lg font-semibold text-white">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" class="text-indigo-300"><circle cx="11" cy="11" r="9"/><circle cx="11" cy="11" r="5"/><circle cx="11" cy="11" r="1"/></svg>
+            Your challenge
+          </h2>
+          <p class="mt-2 leading-relaxed text-slate-300">{{ up_next.milestone_task }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
@@ -104,21 +162,21 @@
                   hx-get="/learn/steps/{{ up_next.skill_id }}/quiz"
                   hx-target="#quiz-slot-{{ up_next.skill_id }}"
                   hx-swap="innerHTML"
-                  class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
-            Take 2-Q Verification Quiz
+                  class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2.5 text-sm font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
+            Take quiz · 2 questions
           </button>
 
           <form method="POST" action="/learn/steps/{{ up_next.skill_id }}/complete">
             <button type="submit"
-                    class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-emerald-500">
-              Mark Complete
+                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-indigo-500">
+              Complete step →
             </button>
           </form>
 
           {% if last_completed %}
           <form method="POST" action="/learn/steps/{{ last_completed.skill_id }}/reopen">
             <button type="submit"
-                    class="rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-amber-500/60 hover:text-amber-200">
+                    class="rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-amber-500/60 hover:text-amber-200">
               ← Undo ({{ last_completed.skill_name }})
             </button>
           </form>
@@ -126,10 +184,10 @@
         </div>
 
         <div id="quiz-slot-{{ up_next.skill_id }}"></div>
-      </div>
+      </section>
       {% else %}
       <div class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center space-y-3">
-        <h2 class="text-lg font-bold text-white">All milestones completed!</h2>
+        <h1 class="text-lg font-bold text-white">All milestones completed!</h1>
         <p class="text-sm text-emerald-100">
           You have completed every step in <strong>{{ profile.goal.title }}</strong>.
         </p>
@@ -137,54 +195,41 @@
           {% if last_completed %}
           <form method="POST" action="/learn/steps/{{ last_completed.skill_id }}/reopen">
             <button type="submit"
-                    class="rounded-lg border border-amber-500/40 bg-slate-900 px-4 py-2 text-xs font-semibold text-amber-200 hover:border-amber-400">
+                    class="rounded-lg border border-amber-500/40 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-amber-200 hover:border-amber-400">
               ← Undo Last ({{ last_completed.skill_name }})
             </button>
           </form>
           {% endif %}
-          <a href="/learn/path" class="rounded-lg border border-emerald-400/40 bg-slate-900 px-4 py-2 text-xs font-semibold text-white">
+          <a href="/learn/path" class="rounded-lg border border-emerald-400/40 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
             Review Full Path
           </a>
-          <a href="/start/3" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">
+          <a href="/start/3" class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">
             Set New Goal
           </a>
         </div>
       </div>
       {% endif %}
-    </section>
 
-    <!-- Ask Coach Panel (2 cols) -->
-    <aside id="ask-coach-panel" class="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-      <div>
-        <h2 class="text-sm font-bold text-white">Ask Coach</h2>
-        <p class="mt-0.5 text-xs text-slate-400">
-          Ask anything about your current milestone, prerequisites, or how concepts map from {{ profile.home_stack or 'your stack' }}.
-        </p>
-      </div>
-
-      <form method="POST"
-            action="/learn/ask"
-            hx-post="/learn/ask"
-            hx-target="#ask-coach-results"
-            hx-swap="innerHTML"
-            hx-indicator="#ask-spin"
-            class="space-y-2.5">
-        <textarea name="question" rows="3" maxlength="500"
-                  placeholder="e.g. How do Go interfaces compare to TypeScript interfaces?"
-                  class="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"></textarea>
-        <div class="flex items-center justify-between gap-2">
-          <button type="submit"
-                  class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500">
-            Ask Coach
-          </button>
-          <span id="ask-spin" class="htmx-indicator text-xs text-indigo-300">Thinking…</span>
+      <aside id="ask-coach-panel" aria-label="Ask Coach" class="border-t border-slate-800 pt-5">
+        <form method="POST" action="/learn/ask" hx-post="/learn/ask" hx-target="#ask-coach-results"
+              hx-swap="innerHTML" hx-indicator="#ask-spin"
+              class="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-3 focus-within:border-indigo-400">
+          <svg class="ml-1 hidden text-indigo-300 sm:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 4Q11 13 19 14Q11 15 10 23Q9 15 1 14Q9 13 10 4ZM19 1Q19 6 23 6Q19 6 19 11Q19 6 15 6Q19 6 19 1Z"/>
+          </svg>
+          <textarea name="question" rows="2" maxlength="500" aria-label="Question for your coach"
+                    placeholder="Ask about {{ up_next.skill_name if up_next else 'your path' }} or how it relates to {{ profile.home_stack or 'your stack' }}…"
+                    class="w-full resize-y rounded-lg bg-transparent p-2 text-sm text-white placeholder:text-slate-400 sm:flex-1"></textarea>
+          <span id="ask-spin" role="status" class="htmx-indicator text-xs text-indigo-300">Thinking…</span>
+          <button type="submit" class="ml-auto rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Ask Coach ↑</button>
+        </form>
+        <div id="ask-coach-results" aria-live="polite" class="mt-3">
+          {% with history = ask_history %}
+          {% include "partials/ask.html" %}
+          {% endwith %}
         </div>
-      </form>
-
-      <div id="ask-coach-results">
-        {% include "partials/ask.html" %}
-      </div>
-    </aside>
+      </aside>
+    </div>
   </div>
 </main>
 {% endblock %}
