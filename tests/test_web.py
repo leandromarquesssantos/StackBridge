@@ -273,7 +273,7 @@ def test_learn_loop_complete_and_quiz(web_client: TestClient) -> None:
     reopen = web_client.post(f"/learn/steps/{second_id}/reopen", follow_redirects=True)
     assert reopen.status_code == 200
     assert "1 /" in reopen.text
-    assert "Reopened" in reopen.text
+    assert "What changed / What's next:" in reopen.text
 
 
 def test_wizard_step2_collapsible_topics(web_client: TestClient) -> None:
