@@ -266,7 +266,7 @@ class FallbackCoach:
         return CoachAnswer(
             question=question,
             answer=(
-                f"Offline fallback coach can't answer open-ended questions outside your taxonomy path — "
+                f"Offline fallback coach can't answer open-ended questions outside your learning path — "
                 f"here's your current focus: {focus}."
             ),
             source="fallback",
@@ -321,7 +321,7 @@ class FallbackCoach:
         profile: SkillProfile,
     ) -> str:
         if not targets or self._graph is None:
-            return "Mapped learning goal using deterministic skills.json taxonomy rules."
+            return "Mapped learning goal using deterministic skill-graph rules."
 
         skill_labels: list[str] = []
         families: list[str] = []
@@ -350,7 +350,7 @@ class FallbackCoach:
             )
 
         return (
-            f"Deterministic taxonomy matcher mapped {trimmed_goal!r} across "
+            f"Deterministic skill matcher mapped {trimmed_goal!r} across "
             f"{', '.join(families)} ecosystem domain(s) [{', '.join(skill_labels)}], {overlap_clause}."
         )
 
