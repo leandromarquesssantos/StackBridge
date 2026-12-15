@@ -1,0 +1,11 @@
+<header class="flex items-center justify-between mb-8">
+  <a href="/" class="flex items-center gap-2 text-xl tracking-tight font-bold text-white">{% include "partials/brand.html" %}StackBridge</a>
+  <span class="text-sm text-slate-400">Step {{ stage }} of 5</span>
+</header>
+<ol aria-label="Profile setup" class="setup mb-8">
+  {% for label in ['Profile', 'Skills', 'Goal', 'Gaps', 'Path'] %}
+  <li {% if stage == loop.index %}aria-current="step"{% elif stage > loop.index %}class="done"{% endif %}>
+    <span>{{ '✓' if stage > loop.index else loop.index }}</span>{{ label }}
+  </li>
+  {% endfor %}
+</ol>

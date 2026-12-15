@@ -5,7 +5,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
           <a href="/" class="flex items-center gap-2 text-sm font-bold tracking-tight text-white">
-            <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-xs font-extrabold text-white shadow">SB</span>
+            {% include "partials/brand.html" %}
             <span>StackBridge Manager</span>
           </a>
 
@@ -91,7 +91,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <form method="POST" action="/profiles" hx-post="/profiles" hx-target="#workspace" hx-swap="outerHTML" class="flex items-center gap-1.5">
+        <form method="POST" action="/profiles" hx-post="/profiles" hx-target="#workspace" hx-swap="outerHTML" class="flex flex-wrap items-center gap-1.5">
           <input type="text" name="name" required placeholder="New learner name"
                  class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
           <input type="text" name="home_stack" placeholder="Home stack"

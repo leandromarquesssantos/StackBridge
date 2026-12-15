@@ -5,10 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}StackBridge — Adaptive Cross-Stack Learning{% endblock %}</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) tailwind.config = {theme:{extend:{colors:{
+      indigo:{100:'#d5fff4',200:'#a0f6e3',300:'#61e6ce',400:'#39ccb6',500:'#129481',600:'#087866',700:'#056354'},
+      slate:{950:'#091219',900:'#101e28',800:'#263944',700:'#3c525f',500:'#8198a7',400:'#a2b6c3'}
+    }}}}
+  </script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
   <style>
     .htmx-indicator { display: none; }
     .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-flex; }
+    {% include "partials/design.html" %}
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
@@ -17,7 +24,7 @@
   <footer class="mt-auto border-t border-slate-800/80 bg-slate-950/90 py-4 text-xs text-slate-400">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
       <div class="flex items-center gap-2">
-        <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-indigo-600 text-[10px] font-bold text-white">SB</span>
+        {% include "partials/brand.html" %}
         <span>StackBridge — Cross-stack skill paths &amp; adaptive learning</span>
       </div>
       <nav class="flex flex-wrap items-center gap-4">

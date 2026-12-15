@@ -3,6 +3,7 @@
 
 {% block body %}
 <main class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+  {% set stage = 4 %}{% include "partials/setup.html" %}
   <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
     <div>
       <h1 class="text-xl font-bold text-white">Review your skill gaps</h1>
@@ -10,9 +11,7 @@
         Goal: <strong class="text-indigo-300">{{ profile.goal.title }}</strong> — exclude skills you want to skip or add extra targets.
       </p>
     </div>
-    <span class="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
-      Step 4 of 5 · Gap review
-    </span>
+
   </div>
 
   {% if last_diff and last_diff.has_changes %}

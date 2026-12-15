@@ -2,22 +2,30 @@
 {% block title %}Start — Who You Are | StackBridge{% endblock %}
 
 {% block body %}
-<main class="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-  <div class="mb-6 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-2 text-base font-bold text-white">
-      <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600 text-xs font-extrabold">SB</span>
-      <span>StackBridge</span>
-    </a>
-    <span class="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
-      Step 1 of 5 · Who you are
-    </span>
+<main class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+  {% set stage = 1 %}{% include "partials/setup.html" %}
+  <div class="intro">
+    <div>
+      <h1>Build your learning path<span class="text-indigo-300">.</span></h1>
+      <p>Start with what you know. We’ll map the skills you need for your next stack.</p>
+    </div>
+    <svg aria-hidden="true" viewBox="0 0 300 100" fill="none" stroke="currentColor" class="text-indigo-300">
+      <path d="M0 82H300M30 82V58H270V82M85 82V9M215 82V9" stroke-width="2"/>
+      {% for y in [12,22,32] %}
+      <path d="M0 57 Q52 57 85 {{ y }} Q150 {{ 100-y }} 215 {{ y }} Q248 57 300 57" opacity="{{ 1-loop.index0*0.3 }}"/>
+      {% endfor %}
+      {% for x in range(95,215,10) %}
+      <path d="M{{ x }} 58V{{ 12+152*(x-85)*(215-x)/16900 }}" opacity=".5"/>
+      {% endfor %}
+      <path d="M8 89H110M134 89H258M62 96H200" opacity=".35"/>
+      <g fill="currentColor"><circle cx="85" cy="10" r="4"/><circle cx="215" cy="10" r="4"/></g>
+    </svg>
   </div>
-
-  <div class="grid gap-6 lg:grid-cols-3">
-    <section class="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl">
-      <h1 class="text-xl font-bold text-white">Tell us about your engineering background</h1>
+  <div class="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl">
+      <h2 class="text-xl font-bold text-white">Your background</h2>
       <p class="mt-1 text-sm text-slate-400">
-        We translate unfamiliar target technologies into analogies from your home stack.
+        We’ll use your experience to explain new concepts.
       </p>
 
       {% if error %}
@@ -30,7 +38,7 @@
         <input type="hidden" name="creating_new" value="{{ '1' if creating_new else '' }}">
 
         <div>
-          <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Your Name</label>
+          <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Your name</label>
           <input id="name" name="name" type="text" required
                  value="{{ profile.name if profile else '' }}"
                  placeholder="e.g. Jordan Taylor"
@@ -39,7 +47,7 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label for="home_stack" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Primary Home Stack</label>
+            <label for="home_stack" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Primary stack</label>
             <select id="home_stack" name="home_stack"
                     class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
               <option value="">Select a home stack…</option>
@@ -52,7 +60,7 @@
           </div>
 
           <div>
-            <label for="years_experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Years of Experience</label>
+            <label for="years_experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Years of experience</label>
             <input id="years_experience" name="years_experience" type="number" step="0.5" min="0" max="50"
                    value="{{ profile.years_experience if profile else 3 }}"
                    class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
@@ -61,7 +69,7 @@
 
         <div class="pt-2">
           <button type="submit"
-                  class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-indigo-500 sm:w-auto">
+                  class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-indigo-500 ">
             Continue to Skills →
           </button>
         </div>
@@ -69,9 +77,9 @@
     </section>
 
     <aside class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
-      <h2 class="text-sm font-bold text-white">Try a demo learner</h2>
+      <h2 class="text-xl font-bold text-white">Explore a demo</h2>
       <p class="mt-1 text-xs text-slate-400">
-        Jump straight into `/learn` with a pre-built cross-stack profile.
+        Choose a learner to preview their path.
       </p>
 
       <div class="mt-4 space-y-2.5">
@@ -79,9 +87,11 @@
         <form method="POST" action="/start/demo">
           <input type="hidden" name="persona_id" value="{{ persona.id }}">
           <button type="submit"
-                  class="w-full rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-left transition hover:border-indigo-500/60 hover:bg-slate-900">
-            <div class="text-sm font-semibold text-white">{{ persona.name }}</div>
-            <div class="text-xs text-indigo-300">{{ persona.home_stack }} → {{ persona.goal.title }}</div>
+                  class="demo w-full rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-left transition hover:border-indigo-500/60 hover:bg-slate-900">
+            <span aria-hidden="true" class="avatar">{{ persona.name[:1] }}</span>
+            <span><span class="block text-sm font-semibold text-white">{{ persona.name }}</span>
+            <span class="block text-xs text-slate-300">{{ persona.home_stack }} → {{ persona.goal.title }}</span></span>
+            <span aria-hidden="true" class="text-indigo-300">↗</span>
           </button>
         </form>
         {% endfor %}

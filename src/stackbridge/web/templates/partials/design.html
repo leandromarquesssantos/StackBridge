@@ -1,0 +1,35 @@
+    body { color-scheme:dark; background-image:radial-gradient(ellipse at 65% 0%,#13303877,transparent 65%); }
+    main h1,.intro h1 { letter-spacing:-.035em; }
+    main h1.text-xl,#learn-main h2.text-xl { font-size:1.65rem;line-height:1.25; }
+    .setup { display:flex;justify-content:space-between;align-items:center; }
+    .setup li { display:flex;align-items:center;gap:.55rem;color:#a2b6c3;font-size:.875rem;font-weight:600; }
+    .setup li+li { flex:1; }
+    .setup li+li:before { content:"";height:1px;background:#314752;flex:1;margin:0 1vw 0 1.6vw; }
+    .setup span,.avatar { display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:#142630;border:1px solid #344d59; }
+    .setup [aria-current],.setup .done { color:#61e6ce; }
+    .setup [aria-current] span { background:#61e6ce;color:#092122;border-color:transparent;box-shadow:0 0 0 4px #61e6ce15; }
+    .setup .done span { border-color:#39ccb6; }
+    .intro { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:2.5rem 0 2rem; }
+    .intro h1 { font-size:clamp(2rem,4vw,2.75rem);line-height:1.12;font-weight:750;color:white; }
+    .intro p { margin-top:.75rem;color:#b2c7d1; }
+    .intro svg { width:28%;flex:none; }
+    .demo { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.75rem; }
+    .avatar { background:#193839;color:#82ead5;font-weight:bold;border:none; }
+    form:nth-child(2) .avatar { background:#282c4a;color:#c5c4ff; }
+    form:nth-child(3) .avatar { background:#3d3026;color:#ffca99; }
+    main label[for].uppercase { text-transform:none;letter-spacing:0;font-size:.875rem; }
+    body :is(button,a).bg-indigo-600 { background:#61e6ce;color:#08231f;font-weight:700; }
+    body :is(button,a).bg-indigo-600:hover { background:#93f4df; }
+    body :is(input,select,textarea,button,a,summary):focus-visible { outline:2px solid #61e6ce;outline-offset:3px; }
+    main :is(input,select,textarea) { min-width:0;max-width:100%;accent-color:#39ccb6; }
+    #learn-main p.leading-relaxed { font-size:.925rem;line-height:1.7; }
+    #workspace section { scroll-margin-top:6rem; }
+    @media(max-width:680px){
+      .intro svg { display:none; }
+      .intro { margin:1.75rem 0; }
+      .setup li { flex-direction:column;gap:.35rem;font-size:.75rem; }
+      .setup li+li { flex:none; }
+      .setup li+li:before { display:none; }
+      main .grid>* { min-width:0;overflow-wrap:anywhere; }
+      #workspace header.sticky { position:static; }
+    }
