@@ -259,10 +259,34 @@ def test_learn_loop_complete_and_quiz(web_client: TestClient) -> None:
     assert quiz_ok.status_code == 200
     assert quiz_ok.headers.get("HX-Redirect") == "/learn"
 
-    # Full path page renders cleanly
+    # Full path page renders cleanly with Undo buttons on completed steps
     full_path = web_client.get("/learn/path")
     assert full_path.status_code == 200
     assert "2 /" in full_path.text
+    assert f"/learn/steps/{second_id}/reopen" in full_path.text
+
+    # Learn page offers Undo for the last completed step, and reopening restores progress
+    learn_2 = web_client.get("/learn")
+    assert learn_2.status_code == 200
+    assert "Undo" in learn_2.text
+
+    reopen = web_client.post(f"/learn/steps/{second_id}/reopen", follow_redirects=True)
+    assert reopen.status_code == 200
+    assert "1 /" in reopen.text
+    assert "Reopened" in reopen.text
+
+
+def test_wizard_step2_collapsible_topics(web_client: TestClient) -> None:
+    web_client.post(
+        "/start/1",
+        data={"name": "Topic Tester", "home_stack": "TypeScript (Node.js)", "years_experience": "3"},
+        follow_redirects=False,
+    )
+    page2 = web_client.get("/start/2")
+    assert page2.status_code == 200
+    assert 'class="skill-topic-group' in page2.text
+    assert "toggleAllTopics()" in page2.text
+    assert "selected" in page2.text
 
 
 def test_ask_coach_happy_fallback_validation_and_xss(web_client: TestClient) -> None:

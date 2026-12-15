@@ -254,6 +254,15 @@ def build_learn_context(
     completed_count = sum(1 for s in steps if s.status == StepStatus.COMPLETED)
     progress_pct = int((completed_count / total_count) * 100) if total_count > 0 else 100
     up_next = next((s for s in steps if s.status == StepStatus.UP_NEXT), None)
+    completed_steps = [s for s in steps if s.status == StepStatus.COMPLETED]
+    last_completed = (
+        max(
+            completed_steps,
+            key=lambda s: (s.completed_at.timestamp() if s.completed_at else 0.0, s.order_index),
+        )
+        if completed_steps
+        else None
+    )
     remaining_hours = sum(s.estimated_hours for s in steps if s.status != StepStatus.COMPLETED)
 
     return {
@@ -261,6 +270,7 @@ def build_learn_context(
         "profile": ws.profile,
         "steps": steps,
         "up_next": up_next,
+        "last_completed": last_completed,
         "completed_count": completed_count,
         "total_count": total_count,
         "progress_pct": progress_pct,

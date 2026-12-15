@@ -13,6 +13,7 @@ from stackbridge.store import Store, WorkspaceState
 from stackbridge.taxonomy.graph import SkillGraph
 from stackbridge.web.app import (
     apply_step_completion,
+    apply_step_reopen,
     build_learn_context,
     build_quiz_context,
     evaluate_quiz_submission,
@@ -193,6 +194,32 @@ def learn_complete_step(request: Request, skill_id: int) -> Response:
         "/learn",
         "learn.html",
         build_learn_context(request, updated, flash_message="Milestone completed!"),
+    )
+
+
+@router.post("/learn/steps/{skill_id}/reopen")
+def learn_reopen_step(request: Request, skill_id: int) -> Response:
+    """Undo a completed step and return to it as an active milestone."""
+    ws, redir = _require_learn_workspace(request)
+    if redir is not None:
+        return redir
+    assert ws is not None
+
+    store: Store = request.app.state.store
+    graph: SkillGraph = request.app.state.graph
+    updated = apply_step_reopen(store, graph, ws.profile.id, skill_id)
+    node = graph.get(skill_id)
+    skill_name = node.name if node else f"Skill #{skill_id}"
+
+    return redirect_or_hx(
+        request,
+        "/learn",
+        "learn.html",
+        build_learn_context(
+            request,
+            updated,
+            flash_message=f"Reopened {skill_name} — you can review or complete it again.",
+        ),
     )
 
 
